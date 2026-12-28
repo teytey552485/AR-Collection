@@ -1,4 +1,4 @@
-# AR Collection (V6)
+# AR Collection
 
 โครงการแยกจาก AR Gallery: หน้าเลือกโมเดลด้วยภาพตัวอย่าง ธีมครีม–ชมพู
 รุ่นนี้มี 5 รายการ: Pawtisserie, Penguin Island, Cat Sleep on Sofa, Surprise Gift และ Haunting Hallway
