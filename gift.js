@@ -35,6 +35,19 @@ export async function createGift(THREE,display,data){
  const sprites=positions.map((p,i)=>{const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:starTex,color:i%3===0?0xffc2d6:0xffedaa,transparent:true,depthWrite:false,depthTest:false,opacity:0}));sprite.renderOrder=70;stars.add(sprite);return sprite;});
  const clamp=x=>Math.max(0,Math.min(1,x));const ease=x=>{x=clamp(x);return x*x*(3-2*x);};
  let elapsed=0,lastPose=-1;
+ // A fixed reference view lays out the reveal once in world space.
+ // The interactive camera is never used to orient or position photos.
+ const layoutCamera=new THREE.PerspectiveCamera(35,1,.01,100);
+ const layoutTarget=new THREE.Vector3(0,.93,0);
+ const layoutDirection=new THREE.Vector3(.15,1.75,6.6).normalize();
+ function referenceView(viewerCamera){
+  layoutCamera.aspect=viewerCamera.aspect;layoutCamera.fov=viewerCamera.fov;
+  const vertical=2*Math.tan(THREE.MathUtils.degToRad(layoutCamera.fov/2));
+  const dist=Math.max(3.15/vertical,2.15/(vertical*layoutCamera.aspect));
+  layoutCamera.position.copy(layoutTarget).addScaledVector(layoutDirection,dist);
+  layoutCamera.lookAt(layoutTarget);layoutCamera.updateProjectionMatrix();layoutCamera.updateMatrixWorld(true);
+  return layoutCamera;
+ }
  function pose(t){
   if(!action)return;
   const at=Math.min(t,Math.max(0,clip.duration-.0001));if(at===lastPose)return;lastPose=at;
@@ -49,13 +62,13 @@ export async function createGift(THREE,display,data){
   const half=depth*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
   return camera.localToWorld(new THREE.Vector3(x*half*camera.aspect,y*half,-depth));
  }
- function update(dt,camera,open,orbitDistance){
+ function update(dt,viewerCamera,open){
   if(!open)return;
   elapsed+=dt;const t=elapsed;
   pose(Math.min(clip?.duration||0,t/3));
   const down=ease((t-4.35)/3.2);
   box.position.y=-.56*down;box.scale.setScalar(1-.36*down);
-  box.updateMatrixWorld(true);camera.updateMatrixWorld(true);
+  box.updateMatrixWorld(true);const camera=referenceView(viewerCamera);
   const rise=ease((t-4.65)/3.15),fan=ease((t-7.8)/1.8),fade=ease((t-4.65)/.6);
   const show=t>4.65;const mouth=box.localToWorld(new THREE.Vector3(0,1.33,.02));
   const projected=mouth.clone().project(camera);
@@ -64,33 +77,27 @@ export async function createGift(THREE,display,data){
   const finalDepth=Math.max(.65,mouthDepth*.73);
   const baseDepth=THREE.MathUtils.lerp(mouthDepth,finalDepth,rise);
   const float=t>9.6?Math.sin((t-9.6)*1.4)*.027*ease((t-9.6)/1.2):0;
-  // Match the gift's perspective zoom instead of keeping the photos fixed to pixels.
-  // Same fit distance as resetView in app.js, recalculated on rotate/resize/fullscreen.
-  const halfFov=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
-  const vertical=2*halfFov,referenceDistance=Math.max(3.15/vertical,2.15/(vertical*camera.aspect));
-  const distance=Number.isFinite(orbitDistance)&&orbitDistance>0?orbitDistance:referenceDistance;
-  const zoom=referenceDistance/distance;
   const maxH=Math.min(1.16,.76*camera.aspect/cardW),spreadX=Math.min(.52,maxH*cardW/camera.aspect*.80);
   cards.forEach((o,i)=>{
    o.visible=show;if(!show)return;
    const side=i===1?0:(i===0?-1:1);
-   const x=THREE.MathUtils.lerp(projected.x,0,rise)+side*(.022*(1-fan)+spreadX*fan)*zoom;
-   const y=THREE.MathUtils.lerp(projected.y-.12*zoom,.22*zoom,rise)-Math.abs(side)*.055*fan*zoom+float*zoom;
+   const x=THREE.MathUtils.lerp(projected.x,0,rise)+side*(.022*(1-fan)+spreadX*fan);
+   const y=THREE.MathUtils.lerp(projected.y-.12,.22,rise)-Math.abs(side)*.055*fan+float;
    const depth=baseDepth+(i===1?-.026:.025+Math.abs(side)*.04*fan);
    o.position.copy(point(camera,x,y,depth));
    o.quaternion.copy(camera.quaternion);o.rotateZ(-side*(.035+.13*fan));
-   const heightNDC=maxH*(.13+.87*rise)*(i===1?1:1-.12*fan)*zoom;
+   const heightNDC=maxH*(.13+.87*rise)*(i===1?1:1-.12*fan);
    const heightWorld=heightNDC*depth*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
    o.scale.setScalar(Math.max(.0001,heightWorld));
-   // Center photo always sits in front of the two fanned side cards.
-   o.traverse(m=>{if(m.isMesh)m.renderOrder=i===1?5:4;});
+   // The center photo sits slightly forward in the physical fan.
+   // Use normal depth testing from every viewing angle.
   });
   stars.visible=t>3.7;const starFade=ease((t-3.7)/2.4);
   sprites.forEach((o,i)=>{
    const [x,y]=positions[i],wave=.5+.5*Math.sin(t*(.95+i%4*.18)+i*1.89),spread=.33+.67*rise;
-   const sx=x*spread*zoom,sy=THREE.MathUtils.lerp(projected.y,y*zoom,rise)+.028*Math.sin(t*.8+i)*zoom;
+   const sx=x*spread,sy=THREE.MathUtils.lerp(projected.y,y,rise)+.028*Math.sin(t*.8+i);
    o.position.copy(point(camera,sx,sy,Math.max(.6,baseDepth-.15)));
-   const scale=baseDepth*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*(.045+.037*wave)*zoom;
+   const scale=baseDepth*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*(.045+.037*wave);
    o.scale.setScalar(scale);o.material.opacity=starFade*(.15+.85*wave);
   });
  }
