@@ -11,3 +11,5 @@ body.world-ar .shell{visibility:hidden;pointer-events:none;}
 #ar-overlay{position:fixed;inset:0;z-index:50;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:max(18px,env(safe-area-inset-top)) 15px max(23px,env(safe-area-inset-bottom));}
 #ar-overlay>div{pointer-events:auto;display:flex;gap:10px;}
 #ar-instruction{padding:11px 16px;border-radius:18px;background:#fff8efed;color:#854d65;font-size:14px;text-align:center;box-shadow:0 3px 16px #493d3855;}
+
+#ar-overlay>div:last-child{flex-wrap:wrap;justify-content:center;max-width:100%;}#ar-smaller,#ar-bigger{min-width:48px;font-size:20px;padding:7px 14px;}

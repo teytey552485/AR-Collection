@@ -1,6 +1,6 @@
 import {createGift} from './gift.js';
-import {createHorror} from './horror.js';
-import {supportsQuickLook,openQuickLook} from './quick-look.js';
+import {createHorror} from './horror.js?v=ar2';
+import {supportsQuickLook,openQuickLook} from './quick-look.js?v=ar2';
 const $=id=>document.getElementById(id);
 const models=[{id:'pawtisserie',name:'Meow Sweets',description:'ร้านขนมของเจ้าแมว',image:'./assets/images/pawtisserie.jpg',file:'./assets/models/pawtisserie.glb',audio:'./assets/audio/pawtisserie.mp3'},{id:'penguin-island',name:'Penguin Island',description:'สามแพนกวินนักเต้นบนเกาะโจรสลัด',image:'./assets/images/island.jpg',file:'./assets/models/island.glb',audio:'./assets/audio/island.mp3'},{id:'cat-sofa',name:'Cat Sleep on Sofa',description:'เจ้าแมวนอนหลับบนโซฟา',image:'./assets/images/cat-sofa.jpg',file:'./assets/models/cat-sofa.glb',audio:'./assets/audio/cat-sofa.mp3',song:'ตายทั้งเป็น'},{id:'gift',name:'Surprise Gift',description:'กล่องของขวัญแห่งความทรงจำ',image:'./assets/images/gift.jpg',file:'./assets/models/gift.glb',audio:'./assets/audio/gift.mp3',button:'เปิดกล่องของขวัญ'},{id:'haunting-hallway',name:'Haunting Hallway',description:'ทางเดินหลอน',image:'./assets/images/hallway.jpg',file:'./assets/models/hallway.glb',button:'เริ่มสำรวจ'}];
 for(const item of models){
@@ -27,8 +27,8 @@ function resetARPlacement(){
 function placeAR(){
  if(!xrSession||placed||!hit||!loaded)return;
  const token=++placementToken,session=xrSession,currentHit=hit;
- anchor.position.setFromMatrixPosition(reticle.matrix);const dir=renderer.xr.getCamera().getWorldPosition(new THREE.Vector3()).sub(anchor.position);anchor.rotation.set(0,Math.atan2(dir.x,dir.z),0);
- const scale={'pawtisserie':.27,'penguin-island':.16,'cat-sofa':.34,'gift':.24,'haunting-hallway':.072}[active.id]||.3;
+ anchor.position.setFromMatrixPosition(reticle.matrix);const dir=renderer.xr.getCamera().getWorldPosition(new THREE.Vector3()).sub(anchor.position);anchor.rotation.set(0,Math.atan2(dir.x,dir.z)+(active.id==='pawtisserie'?Math.PI:0),0);
+ const scale={'pawtisserie':.40,'penguin-island':.24,'cat-sofa':.49,'gift':.35,'haunting-hallway':.105}[active.id]||.4;if(active.id==='haunting-hallway')horrorFX?.setAR(true);
  anchor.scale.setScalar(scale);anchor.visible=true;placed=true;reticle.visible=false;arDelay=.25;
  if(currentHit.createAnchor)Promise.resolve(currentHit.createAnchor()).then(a=>{if(xrSession===session&&placed&&token===placementToken)worldAnchor=a;else a.delete?.();}).catch(()=>{});
  arStatus('วางแล้ว · เล่นอนิเมชันอัตโนมัติ · เดินดูได้รอบด้าน');
@@ -39,10 +39,11 @@ function updateAR(f){
  if(!f||!xrSession||!hitSource)return;const ref=renderer.xr.getReferenceSpace();if(!ref)return;
  if(placed){if(worldAnchor){const pose=f.getPose(worldAnchor.anchorSpace,ref);if(pose)anchor.position.setFromMatrixPosition(new THREE.Matrix4().fromArray(pose.transform.matrix));}return;}
  hit=null;reticle.visible=false;
- for(const h of f.getHitTestResults(hitSource)){const p=h.getPose(ref),m=p?.transform.matrix;if(!m||m[5]<.88||(floorRef&&Math.abs(m[13])>.30))continue;hit=h;reticle.matrix.fromArray(m);reticle.visible=true;break;}
+ for(const h of f.getHitTestResults(hitSource)){const p=h.getPose(ref),m=p?.transform.matrix;if(!m||m[5]<.88)continue;hit=h;reticle.matrix.fromArray(m);reticle.visible=true;break;}
  $('ar-instruction').textContent=hit?'พบพื้นแล้ว · แตะเพื่อวางโมเดล':'กำลังสแกนพื้น · ขยับกล้องช้า ๆ';
 }
 function finishAR(){
+ horrorFX?.setAR(false);
  placementToken++;worldAnchor?.delete?.();worldAnchor=null;hitSource?.cancel?.();hitSource=null;hit=null;placed=false;xrSession=null;arDelay=0;
  if(reticle)reticle.visible=false;if(anchor){anchor.visible=true;anchor.position.set(0,0,0);anchor.rotation.set(0,0,0);anchor.scale.setScalar(1);}
  document.body.classList.remove('world-ar');$('ar-overlay').hidden=true;$('mode').textContent='3D';$('camera').textContent='เปิดกล้อง AR';$('expanded-camera').textContent='AR';
@@ -170,7 +171,7 @@ function back(){if(xrSession)xrSession.end().catch(()=>{});loadID++;stop();close
 function route(){const id=location.hash.slice(1),item=models.find(x=>x.id===id);if(item){if(active?.id!==item.id)open(item);}else back();}
 $('back').onclick=()=>location.hash='collection';$('reset').onclick=resetView;$('expand').onclick=()=>setExpanded(!expanded);$('close-expanded').onclick=()=>setExpanded(false);
 $('play').onclick=$('expanded-play').onclick=play;$('camera').onclick=$('expanded-camera').onclick=toggleCamera;
-$('ar-exit').onclick=()=>xrSession?.end();$('ar-rescan').onclick=resetARPlacement;document.body.addEventListener('beforexrselect',ev=>{if(ev.target?.closest('button'))ev.preventDefault();});
+$('ar-exit').onclick=()=>xrSession?.end();$('ar-bigger').onclick=()=>{if(placed)anchor.scale.multiplyScalar(1.2);};$('ar-smaller').onclick=()=>{if(placed)anchor.scale.multiplyScalar(1/1.2);};$('ar-rescan').onclick=resetARPlacement;document.body.addEventListener('beforexrselect',ev=>{if(ev.target?.closest('button'))ev.preventDefault();});
 $('credits').onclick=()=>$('credit-dialog').showModal();document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close).close());
 $('photo').onclick=()=>{if(!loaded)return;renderer.render(scene,camera);const src=renderer.domElement,c=document.createElement('canvas');c.width=src.width;c.height=src.height;const ctx=c.getContext('2d');ctx.fillStyle=active?.id==='haunting-hallway'?'#030304':'#f5f1ce';ctx.fillRect(0,0,c.width,c.height);if(stream&&$('video').readyState>=2){const v=$('video'),s=Math.max(c.width/v.videoWidth,c.height/v.videoHeight),w=v.videoWidth*s,h=v.videoHeight*s;ctx.drawImage(v,(c.width-w)/2,(c.height-h)/2,w,h);}ctx.drawImage(src,0,0);c.toBlob(blob=>{if(!blob)return;if(photoURL)URL.revokeObjectURL(photoURL);photoURL=URL.createObjectURL(blob);$('photo-preview').src=photoURL;$('download').href=photoURL;$('photo-dialog').showModal();},'image/png');};
 window.addEventListener('hashchange',route);document.addEventListener('visibilitychange',()=>{if(document.hidden&&!xrSession){stop();closeCamera();}});window.addEventListener('pagehide',()=>{audio.pause();closeCamera();});
