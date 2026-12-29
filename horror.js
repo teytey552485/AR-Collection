@@ -31,7 +31,7 @@ export async function createHorror(T,root,hall,hound,onEnd){
  function cameraView(camera){camera.position.copy(eye);camera.lookAt(aim);camera.updateMatrixWorld(true);}
  function reset(){generation++;quiet();running=false;elapsed=0;phase='ready';dog.position.copy(origin);dog.visible=false;pose(tilt,0);lights();}
  function start(){reset();unlock();running=true;phase='lit';}
- function update(dt,camera){if(!running)return;elapsed+=dt;cameraView(camera);
+ function update(dt,camera,worldAR=false){if(!running)return;elapsed+=dt;if(!worldAR)cameraView(camera);
  const beginTilt=4.65, endTilt=beginTilt+tilt.duration, beginAttack=endTilt+.28,endAttack=beginAttack+2.22;
  if(elapsed<3){lights();return;}
  if(elapsed<beginTilt){if(phase!=='blackout'){phase='blackout';sound(0,.24,1.5);}lights(0,1);return;}
@@ -39,9 +39,9 @@ export async function createHorror(T,root,hall,hound,onEnd){
  if(elapsed<beginAttack){phase='flicker';lights(.04,1);return;}
  if(elapsed<endAttack){const t=elapsed-beginAttack;if(phase!=='attack'){phase='attack';sound(1,.73,2.22);}dog.visible=true;dog.position.copy(origin);pose(attack,Math.min(t*1.28,2.55));const progress=T.MathUtils.smoothstep(t,.15,.86);
  // Track the actual animated head so the creature rushes towards the camera without clipping.
- if(head){const current=head.getWorldPosition(new T.Vector3());const target=eye.clone().addScaledVector(forward,.62);const delta=target.sub(current);delta.y=Math.max(-.4,Math.min(.7,delta.y));dog.position.addScaledVector(delta,progress);}
- lights(1,1,progress*2.25);if(t>.34&&t<1.25){camera.position.x+=Math.sin(t*42)*.015;camera.position.y+=Math.cos(t*37)*.013;camera.lookAt(aim);}return;}
- running=false;phase='finished';dog.visible=false;lights(0,0,0);cameraView(camera);onEnd();
+ if(head){const current=root.worldToLocal(head.getWorldPosition(new T.Vector3()));const target=eye.clone().addScaledVector(forward,.62);const delta=target.sub(current);delta.y=Math.max(-.4,Math.min(.7,delta.y));dog.position.addScaledVector(delta,progress);}
+ lights(1,1,progress*2.25);if(!worldAR&&t>.34&&t<1.25){camera.position.x+=Math.sin(t*42)*.015;camera.position.y+=Math.cos(t*37)*.013;camera.lookAt(aim);}return;}
+ running=false;phase='finished';dog.visible=false;lights(0,0,0);if(!worldAR)cameraView(camera);onEnd();
  }
  reset();
  return {reset,start,update,cameraView,phase:()=>phase,elapsed:()=>elapsed,dog,lights};

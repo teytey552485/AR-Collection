@@ -70,7 +70,7 @@ export async function createGift(THREE,display,data){
   box.position.y=-.56*down;box.scale.setScalar(1-.36*down);
   box.updateMatrixWorld(true);const camera=referenceView(viewerCamera);
   const rise=ease((t-4.65)/3.15),fan=ease((t-7.8)/1.8),fade=ease((t-4.65)/.6);
-  const show=t>4.65;const mouth=box.localToWorld(new THREE.Vector3(0,1.33,.02));
+  const show=t>4.65;const mouth=new THREE.Vector3(0,1.33,.02).applyMatrix4(box.matrix);
   const projected=mouth.clone().project(camera);
   const eye=camera.getWorldPosition(new THREE.Vector3()),camDir=camera.getWorldDirection(new THREE.Vector3());
   const mouthDepth=Math.max(.6,mouth.clone().sub(eye).dot(camDir));

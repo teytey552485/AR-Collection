@@ -4,3 +4,10 @@
 .viewer.horror:not(.camera){background:#030304}.viewer.horror .tip{display:none}.viewer.horror .viewer-tools{color:#fff}.viewer.horror #canvas{touch-action:auto}
 
 #credit-dialog{width:min(90vw,420px)}.author-info{margin:20px 0 8px;padding:18px 16px;background:#f9dce5;border:1px solid #e8cbd1;border-radius:15px}.author-info .author-name{font-size:19px;line-height:1.55;font-weight:700;margin:0 0 7px}.author-info .author-id{font-size:15px;margin:0;color:#805d6e}.source-credits{margin-top:18px;font-size:12px;color:#947880}.source-credits summary{cursor:pointer;color:#947880}.source-credits p{font-size:12px}
+
+/* Native WebXR overlay: no opaque web panels over the tracked view. */
+body.world-ar,html:has(body.world-ar){background:transparent!important;}
+body.world-ar .shell{visibility:hidden;pointer-events:none;}
+#ar-overlay{position:fixed;inset:0;z-index:50;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:max(18px,env(safe-area-inset-top)) 15px max(23px,env(safe-area-inset-bottom));}
+#ar-overlay>div{pointer-events:auto;display:flex;gap:10px;}
+#ar-instruction{padding:11px 16px;border-radius:18px;background:#fff8efed;color:#854d65;font-size:14px;text-align:center;box-shadow:0 3px 16px #493d3855;}
